@@ -12,6 +12,7 @@ const languages: { [year: number]: string } = {
   2023: "R",
   2024: "OCaml",
   2025: "Rust",
+  2026: "Fortran",
 };
 
 const remarkAOC: Plugin = () => (ast, vFile) => {

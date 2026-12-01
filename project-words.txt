@@ -171,12 +171,14 @@ mathit
 mathtt
 mathy
 matplotlib
+maxloc
 mdast
 mdxjs
 mediavalist
 metaprogramming
 metastring
 microlp
+minloc
 mmdc
 mult
 multivariable
@@ -303,6 +305,7 @@ Todhri
 tongyong
 tonos
 topo
+TOTP
 tqdm
 treemaps
 triaging

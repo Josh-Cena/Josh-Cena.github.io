@@ -10,6 +10,7 @@ const languages: { [year: number]: keyof typeof icons } = {
   2023: "R",
   2024: "OCaml",
   2025: "Rust",
+  2026: "Fortran",
 };
 
 function maxDay(year: number): number {
@@ -30,6 +31,8 @@ const icons = {
   OCaml:
     "https://img.shields.io/badge/OCaml-%23E98407.svg?style=for-the-badge&logo=ocaml&logoColor=white",
   Rust: "https://img.shields.io/badge/rust-%23000000.svg?style=for-the-badge&logo=rust&logoColor=white",
+  Fortran:
+    "https://img.shields.io/badge/Fortran-%23734F96.svg?style=for-the-badge&logo=fortran&logoColor=white",
 };
 
 export const source: { [year: number]: string } = {
@@ -40,6 +43,7 @@ export const source: { [year: number]: string } = {
   2023: "https://github.com/Josh-Cena/aoc2023/blob/master/src/day$n.R",
   2024: "https://github.com/Josh-Cena/aoc2024/blob/master/bin/day$n.ml",
   2025: "https://github.com/Josh-Cena/aoc2025/blob/master/src/day$n.rs",
+  2026: "https://github.com/Josh-Cena/aoc2026/blob/master/src/day$n.f90",
 };
 
 export type MDFrontMatter = {
@@ -121,7 +125,7 @@ function YearPaginator({ year }: { readonly year: number }): ReactNode {
         <Link href={`/notes/aoc/${year - 1}/`}>← Previous year</Link>
       )}{" "}
       <Link href="/notes/aoc/">Back to AoC index</Link>{" "}
-      {year === 2025 ? (
+      {year === 2026 ? (
         <span className="phantom">→ Next year</span>
       ) : (
         <Link href={`/notes/aoc/${year + 1}/`}>→ Next year</Link>
