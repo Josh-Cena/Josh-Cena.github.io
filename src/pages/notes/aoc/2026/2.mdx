@@ -1,0 +1,80 @@
+---
+tags:
+  - Mathematics
+  - Greedy
+---
+
+# Fulminating Farmland
+
+## Part 1
+
+Realize that we don't need to actually simulate the endless list of waypoints. All we need is to figure out, given our current waypoint and the next instruction, how far we are moving.
+
+{/* prettier-ignore */}
+<table>
+  <thead>
+    <tr><td></td><th>r</th><th>o</th><th>y</th><th>g</th><th>b</th><th>v</th></tr>
+  </thead>
+  <tbody>
+    <tr><th>r</th><td>6</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td></tr>
+    <tr><th>o</th><td>1</td><td>6</td><td>5</td><td>4</td><td>3</td><td>2</td></tr>
+    <tr><th>y</th><td>2</td><td>1</td><td>6</td><td>5</td><td>4</td><td>3</td></tr>
+    <tr><th>g</th><td>3</td><td>2</td><td>1</td><td>6</td><td>5</td><td>4</td></tr>
+    <tr><th>b</th><td>4</td><td>3</td><td>2</td><td>1</td><td>6</td><td>5</td></tr>
+    <tr><th>v</th><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td><td>6</td></tr>
+  </tbody>
+</table>
+
+If we ignore the diagonal entries, this is just modulo subtraction if we translate them as r=1, o=2, ..., v=6. In Fortran, `modulo()` gives you a positive number if the divisor is positive, and `mod()` (which is remainder) gives you a positive number if the dividend is positive. The former is what we want.
+
+```fortran
+distance = modulo(cur - last, 6)
+```
+
+But when `cur == last`, we want `distance == 6`, not 0. We fix this by mapping 0 to 6:
+
+```fortran
+distance = modulo(to - from - 1, 6) + 1
+```
+
+By the way, when I implemented both parts, I messed up and subtracted in the wrong direction. I suggest a separate function to make sure which is `from` and which is `to`:
+
+```fortran
+pure integer function distance(from, to)
+  integer, intent(in) :: from, to
+  distance = modulo(to - from - 1, 6) + 1
+end function distance
+```
+
+{/* cSpell:ignore roygbv */}
+
+With this, part 1 is trivial. We just loop through the program, each time mapping the instruction to a number using `index("roygbv", prog(i:i))`.
+
+## Part 2
+
+When I go back to write the writeup, I noticed that this problem is actually easier than one might think at a glance:
+
+> it should always get the instruction that would cause it to move the furthest.
+
+In other words, it directly asks you to make a greedy algorithm without asking you to prove that this leads to a globally optimal solution!
+
+Furthermore, the example is already illustrative enough about the greedy process:
+
+- If there's an instruction that's the same as the current waypoint, use it, because nothing can beat a 6.
+- Otherwise, pick the one with the largest modulo distance.
+  - We start at 1 (`r`), in which case we should pick the largest number that exists, like 6 (`v`) or 5 (`b`).
+  - Then, each time, we have already eliminated all numbers larger than the current one in the instruction set, so we move down. For example, if we are at 5 (`b`), we need to look for 4 (`g`) or 3 (`y`).
+
+Therefore, instead of calculating the distance instruction-by-instruction, we can do it color-by-color. We count the number of instructions per color, and then execute them in the order of 1, 6, 5, 4, 3, 2. We can iterate this using a clever `do` loop:
+
+```fortran
+do i = 1, 6
+  ! Iterate: 1, 6, 5, 4, 3, 2
+  cur = modulo(1 - i, 6) + 1
+  if (counts(cur) > 0) then
+    ! Add distance
+  end if
+end do
+```
+
+For each color, we add the distance from the last color: `distance(last, cur)` (the first `r` also results in a jump from `r` to `r`, so we don't need to specially handle the boundary; just set `last = 1` initially), and then the remaining jumps, 6 units each time: `(counts(cur) - 1) * 6`.
