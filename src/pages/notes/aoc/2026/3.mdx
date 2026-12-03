@@ -1,0 +1,168 @@
+---
+tags:
+  - Geometry
+  - Brute force
+---
+
+# Foggy Forest
+
+## Part 1
+
+Originally I thought we are enumerating all _rectangles_, which would actually be expensive (although we aren't doing something too different in part 2). But they even have this sneaky link to [square](https://en.wikipedia.org/wiki/Square). So square it is.
+
+To enumerate all squares in a matrix, just enumerate the top-left corner, and then enumerate the width. If we have the corner as `(row, col)` and the width as `w` (technically this is "width minus 1", because a square from `row` to `row + 1` has width 2), then the four corners are `(row, col)`, `(row + w, col)`, `(row, col + w)`, and `(row + w, col + w)`. Obviously neither coordinate should be out of bounds, so `row + w <= size(grid, 1)` and `col + w <= size(grid, 2)` (remember Fortran is 1-indexed). This means `w <= min(size(grid, 1) - row, size(grid, 2) - col)`, so there's our loop boundary. Do a triple loop and our work is done.
+
+Of course, there's a tiny optimization, although it doesn't rescue our $\mathcal{O}(n^3)$ complexity. Note that we actually don't need to enumerate `w` if the top-left corner itself is ineligible. In the real 141x141 grid, only 1660 (8.4%) are trees, so by skipping the others, we effectively skip a bunch of unnecessary loops.
+
+```fortran
+do row = 1, size(grid, 1)
+  do col = 1, size(grid, 2)
+    if (.not. grid(row, col)) cycle
+    do w = 1, min(size(grid, 1) - row, size(grid, 2) - col)
+      if (grid(row + w, col) .and. &
+        grid(row, col + w) .and. &
+        grid(row + w, col + w)) then
+        count = count + 1
+      end if
+    end do
+  end do
+end do
+```
+
+## Part 2
+
+Now we are enumerating all squares with potential rotations. Following the idea of part 1, we can first enumerate one corner. And then how do we derive the other three corners? We just need an extra "horizontal offset" of the bottom-left corner `(row + w, col)` to turn it into `(row + w1, col - w2)`.
+
+```js canvas width=256 height=240
+const cell = 24;
+const gridSize = 9 * cell;
+ctx.translate(36, 12);
+ctx.strokeStyle = "#80808060";
+ctx.beginPath();
+for (let pos = 0; pos <= gridSize; pos += cell) {
+  ctx.moveTo(pos, 0);
+  ctx.lineTo(pos, gridSize);
+  ctx.moveTo(0, pos);
+  ctx.lineTo(gridSize, pos);
+}
+ctx.stroke();
+
+ctx.translate(gridSize / 2, cell / 2);
+const w1 = 4;
+const drop = w1 * cell;
+const squares = [
+  [0, textColor],
+  [2, "#CA7D39"],
+  [4, "#39CAC4"],
+];
+
+const maxOffset = 4 * cell;
+ctx.strokeStyle = textColor;
+ctx.setLineDash([3, 3]);
+ctx.beginPath();
+ctx.moveTo(0, drop);
+ctx.lineTo(-maxOffset, drop);
+ctx.stroke();
+ctx.setLineDash([]);
+
+ctx.lineWidth = 2;
+for (const [w2, color] of squares) {
+  const offset = w2 * cell;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-offset, drop);
+  ctx.lineTo(drop - offset, drop + offset);
+  ctx.lineTo(drop, offset);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillRect(-offset - 4, drop - 4, 8, 8);
+}
+ctx.fillStyle = textColor;
+ctx.fillRect(-4, -4, 8, 8);
+
+ctx.font = "16px serif";
+ctx.textBaseline = "middle";
+ctx.textAlign = "left";
+ctx.fillText(`w₁ = ${w1}`, 6, drop / 2 + cell / 2);
+
+const labelY = drop + cell / 2;
+ctx.textAlign = "center";
+ctx.fillText("−w₂", -maxOffset - 30, labelY);
+for (const [w2] of squares) {
+  ctx.fillText(w2 === 0 ? "0" : `−${w2}`, -w2 * cell, labelY);
+}
+```
+
+Note that you only need to "rotate" (in quotes because you are also enlarging the square as you increase `w2`) clockwise by at most 90deg. If you rotate in other directions, you always double-count because then you could pick another corner as the rotation origin.
+
+```js canvas width=300 height=226
+const cell = 20;
+const gridSize = 7 * cell;
+ctx.translate(140, 78);
+ctx.strokeStyle = "#80808060";
+ctx.beginPath();
+for (let pos = 0; pos <= gridSize; pos += cell) {
+  ctx.moveTo(pos, 0);
+  ctx.lineTo(pos, gridSize);
+  ctx.moveTo(0, pos);
+  ctx.lineTo(gridSize, pos);
+}
+ctx.stroke();
+
+ctx.translate(cell / 2, cell / 2);
+const drop = 4 * cell;
+const offset = 2 * cell;
+const top = [offset, 0];
+const left = [0, drop];
+ctx.beginPath();
+ctx.moveTo(...top);
+ctx.lineTo(drop + offset, offset);
+ctx.lineTo(drop, drop + offset);
+ctx.lineTo(...left);
+ctx.closePath();
+ctx.fillStyle = "#39CAC480";
+ctx.fill();
+ctx.strokeStyle = textColor;
+ctx.lineWidth = 2;
+ctx.stroke();
+ctx.fillStyle = textColor;
+ctx.fillRect(top[0] - 4, top[1] - 4, 8, 8);
+ctx.fillStyle = "#CA7D39";
+ctx.fillRect(left[0] - 4, left[1] - 4, 8, 8);
+
+function drawArrow(x, y, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(-26, 0);
+  ctx.lineTo(0, 0);
+  ctx.moveTo(-6, -4);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(-6, 4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+drawArrow(left[0] - 6, left[1], 0);
+drawArrow(top[0], top[1] - 6, Math.PI / 2);
+
+ctx.fillStyle = textColor;
+ctx.font = "16px serif";
+ctx.textAlign = "right";
+ctx.textBaseline = "middle";
+ctx.fillText("If this is your", left[0] - 38, left[1] - 9);
+ctx.fillText("rotation center...", left[0] - 38, left[1] + 9);
+ctx.textAlign = "center";
+ctx.textBaseline = "bottom";
+ctx.fillText("...then you are double counting", top[0], top[1] - 56);
+ctx.fillText("with the one centered here", top[0], top[1] - 38);
+```
+
+In code, we just enumerate values of `w1` and `w2`. `w1` is exactly the same as before: from 1 to `min(size(grid, 1) - row, size(grid, 2) - col)`. For `w2`, it should start at 0. Then, we should make sure that it cannot go out of bounds to the left and to the bottom, which means `col - w2 >= 1` and `row + w1 + w2 <= size(grid, 1)`, or `w2 <= min(col - 1, size(grid, 1) - row - w1)`.
+
+Given a corner at `(row, col)` and the second at `(row + w1, col - w2)`, the others are at `(row + w2, col + w1)` and `(row + w1 + w2, col + w1 - w2)` respectively (just read the rotation diagram).
+
+With our optimization of avoiding the inner `w1`/`w2` iteration if `(row, col)` is not a tree, this should something on the order of $\mathcal{O}(kn^2)$ where $k$ is only 8.4% of $n$, and the inner $n^2$ is also not too big because there are very limited choices of `w1` and `w2` that don't go out of bounds. There's another algorithm, which is only to enumerate pairs of trees and then construct squares, which would be $\mathcal{O}(k^2)$ (2.8M on the input, compared to some 33M for $\mathcal{O}(kn^2)$), but that would need to deal with double-counting. I decided my solution—which was sensible for part 1 anyway—is convenient enough.

@@ -273,6 +273,7 @@ sinitic
 Sino-Tibetan
 Smolensky
 Sokoban
+SOTA
 starrail
 statsmodels
 stdlib
