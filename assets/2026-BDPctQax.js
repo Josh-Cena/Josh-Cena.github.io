@@ -1,0 +1,3 @@
+import{t as e}from"./jsx-runtime-BnxRlLMJ.js";import{n as t}from"./lib-BHnTV9cU.js";import"./Link-CEJsqf-b.js";import{r as n}from"./_components-BcJSr16s.js";var r=e();function i(e){return(0,r.jsxs)(r.Fragment,{children:[(0,r.jsx)({h1:`h1`,...t(),...e.components}.h1,{children:`Advent of Code 2026 notes`}),`
+`,`
+`,(0,r.jsx)(n,{year:2026})]})}function a(e={}){let{wrapper:n}={...t(),...e.components};return n?(0,r.jsx)(n,{...e,children:(0,r.jsx)(i,{...e})}):i(e)}a.meta={description:`Advent of Code 2026 solutions and notes. Summary of my experience with the puzzles and the Fortran language.`,title:`Advent of Code 2026 notes`};export{a as default};
