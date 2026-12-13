@@ -30,7 +30,8 @@ const { render } =
 // e.g. ["/", "/about/", "/404"]
 const routesToPrerender = (
   await glob([
-    "./src/pages/**/[!_]*.{tsx,mdx}",
+    "./src/pages/**/*.{tsx,mdx}",
+    "!./src/pages/**/_*.{tsx,mdx}",
     "!./src/pages/**/_*/**/*.{tsx,mdx}",
   ])
 ).map((file) => normalizeRoute(file.slice("src/pages/".length)));

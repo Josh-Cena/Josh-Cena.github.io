@@ -14,7 +14,11 @@ const pages = import.meta.glob<
       meta?: { title: string; description: string; lang?: string };
     };
   }
->(["./pages/**/[!_]*.{tsx,mdx}", "!./pages/**/_*/**/*.{tsx,mdx}"]);
+>([
+  "./pages/**/*.{tsx,mdx}",
+  "!./pages/**/_*.{tsx,mdx}",
+  "!./pages/**/_*/**/*.{tsx,mdx}",
+]);
 
 export const routes = Object.entries(pages)
   .map(([path, module]) => {

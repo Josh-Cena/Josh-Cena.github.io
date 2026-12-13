@@ -1,0 +1,52 @@
+---
+tags:
+  - Brute force
+---
+
+# Perilous Pier
+
+## Part 1
+
+Notice that no string is longer than 8 characters. Therefore we don't even have to make the period-finding too efficient. I essentially try each potential period from `1` all the way to `len(line%text) - 1` (if none works, then it would be `len(line%text)`).
+
+```fortran
+find_n: do n = 1, len(line%text) - 1
+  ! Test if n is a period
+  if (not_a_period) cycle find_n
+  return
+end do find_n
+n = len(line%text)
+```
+
+(BTW, love that Fortran has labeled `cycle`.)
+
+For each candidate, we can determine if it's a real period with an $\mathcal{O}(n)$ linear scan. Basically, we need to ensure that the `1`-st, `n+1`-th, `2n+1`-th, ... characters are either not given (`?`) or are identical. In Python this would look like:
+
+```python
+len(set(str[j] for j in range(i, len(text), n)) - {"?"}) <= 1 for i in range(0, n)
+```
+
+Unfortunately Fortran has no sets so we have to write it the old way: iterate through each `i`, remember the first non-`?` character we see, and compare each subsequent one with it.
+
+```fortran
+do i = 1, n
+  expected = line%text(i:i)
+  do j = i + n, len(line%text), n
+    ch = line%text(j:j)
+    if (ch == "?") cycle
+    if (expected == "?") then
+      expected = ch
+    else if (ch /= expected) then
+      cycle find_n ! Not a period
+    end if
+  end do
+end do
+```
+
+## Part 2
+
+I don't really know what this is supposed to shoot down. The entire input is merely 20,000 characters long, the above algorithm is $\mathcal{O}(n^2)$ (linear time enumerating periods, and linear time to test each one), so it runs just fine. Literally all my effort was spent on joining the strings (not very easy in Fortran).
+
+I think some people may have done part 1 with real brute force—that is, attempting to enumerate each possible value to fill into each `?` and then find period? I think that's significantly more complex than my current algorithm though.
+
+I'm sure there are smart ways that help you quickly eliminate certain `n`. For example, if you have two characters 12 characters apart that are unequal, then you instantly know that `n` can't be 1, 2, 3, 4, 6, 12. There's [even a paper](https://www.sciencedirect.com/science/article/pii/S0166218X14003187) about this exact algorithm, which is $\mathcal{O}(n\,\log n)$ by taking advantage of FFT pre-computation, but who would bother? Most invalid periods get shot down very quickly anyway. The naïve solution finishes in 67 µs.

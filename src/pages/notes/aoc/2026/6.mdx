@@ -1,0 +1,269 @@
+---
+tags:
+  - Mathematics
+  - Geometry
+  - Graph theory
+---
+
+# Obscured Airfield
+
+## Part 1
+
+Looks like it has something to do with graph theory, but in fact the graph stuff is very light. All you need to understand is vertex degree. The rest is manual work. This reminds me a lot of [2020 day 20](../2020/20.mdx) where we have to start with a corner and then reconcile a rectangle one-by-one.
+
+I first parse the input into the following `graph` data structure:
+
+```fortran
+type :: vertex
+  integer, allocatable :: neighbors(:)
+end type vertex
+type(vertex), allocatable :: graph(:)
+```
+
+The actual `parse_graph` function is all very tedious, very unremarkable—you should know exactly what should happen there. Did not enjoy writing it. But the key thing that will help is we make the graph undirected:
+
+```fortran
+do j = 1, size(outgoing(i)%neighbors)
+  v = outgoing(i)%neighbors(j)
+  graph(u)%neighbors = [graph(u)%neighbors, v]
+  graph(v)%neighbors = [graph(v)%neighbors, u]
+end do
+```
+
+Next we want to transform the graph into a grid. Because the grid is square, we know that there are 4 corners vertices (degree 2), `(side_len - 2) * 4` edge vertices (degree 3), and the remaining ones have degree 4.
+
+```fortran
+degree = [(size(graph(u)%neighbors), u = 1, size(graph))]
+side_len = count(degree == 3) / 4 + 2
+allocate(grid(side_len, side_len))
+```
+
+We can pick any corner and then trace one edge. The initial corner has 2 neighbors with degree 3, and we can pick either one. Each edge cell has 1 neighbor with degree 4 and 2 neighbors with degree 3 where one is already placed (`figured_out(u)` is true), and we just pick that unresolved degree-3 neighbor. The last edge cell has 1 neighbor with degree 2, which is the one we should pick. In conclusion, we should always pick the neighbor with the smallest degree that remains unresolved.
+
+```js canvas width=240 height=240
+const cell = 32;
+const gridSize = 7 * cell;
+ctx.translate(8, 8);
+ctx.fillStyle = "#39CAC480";
+ctx.fillRect(0, 0, 3 * cell, cell);
+ctx.fillStyle = "#CA7D3980";
+ctx.fillRect(3 * cell, 0, cell, cell);
+ctx.strokeStyle = "#80808060";
+ctx.beginPath();
+for (let pos = 0; pos <= gridSize; pos += cell) {
+  ctx.moveTo(pos, 0);
+  ctx.lineTo(pos, gridSize);
+  ctx.moveTo(0, pos);
+  ctx.lineTo(gridSize, pos);
+}
+ctx.stroke();
+
+ctx.translate(cell / 2, cell / 2);
+ctx.strokeStyle = textColor;
+ctx.lineWidth = 2;
+const tipX = 1.5 * cell;
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.lineTo(tipX, 0);
+ctx.moveTo(tipX - 7, -6);
+ctx.lineTo(tipX, 0);
+ctx.lineTo(tipX - 7, 6);
+ctx.stroke();
+
+ctx.translate(3 * cell, 0);
+ctx.fillStyle = textColor;
+ctx.fillRect(-3, -3, 6, 6);
+ctx.beginPath();
+for (const [x, y] of [
+  [-cell, 0],
+  [cell, 0],
+  [0, cell],
+]) {
+  ctx.moveTo(0, 0);
+  ctx.lineTo(x, y);
+  ctx.fillRect(x - 3, y - 3, 6, 6);
+}
+ctx.stroke();
+```
+
+```fortran
+u = findloc(degree, 2, dim=1)
+grid(1, 1) = u
+figured_out(u) = .true.
+do col = 2, side_len
+  candidates = pack(graph(u)%neighbors, .not. figured_out(graph(u)%neighbors))
+  u = minval(candidates, mask=degree(candidates) == minval(degree(candidates)))
+  grid(col, 1) = u
+  figured_out(u) = .true.
+end do
+```
+
+Once the top row is filled, the remaining rows are easy: each resolved row unambiguously has 1 unresolved neighbor below it.
+
+```js canvas width=240 height=240
+const cell = 32;
+const gridSize = 7 * cell;
+ctx.translate(8, 8);
+ctx.fillStyle = "#39CAC480";
+ctx.fillRect(0, 0, gridSize, 2 * cell);
+ctx.fillStyle = "#CA7D3980";
+ctx.fillRect(0, 2 * cell, gridSize, cell);
+ctx.strokeStyle = "#80808060";
+ctx.beginPath();
+for (let pos = 0; pos <= gridSize; pos += cell) {
+  ctx.moveTo(pos, 0);
+  ctx.lineTo(pos, gridSize);
+  ctx.moveTo(0, pos);
+  ctx.lineTo(gridSize, pos);
+}
+ctx.stroke();
+
+ctx.translate(cell / 2, cell / 2);
+ctx.strokeStyle = textColor;
+ctx.lineWidth = 2;
+const centerX = 3 * cell;
+const tipY = 1.5 * cell;
+ctx.beginPath();
+ctx.moveTo(centerX, 0);
+ctx.lineTo(centerX, tipY);
+ctx.moveTo(centerX - 6, tipY - 7);
+ctx.lineTo(centerX, tipY);
+ctx.lineTo(centerX + 6, tipY - 7);
+ctx.stroke();
+
+ctx.translate(0, 2 * cell);
+ctx.fillStyle = textColor;
+ctx.beginPath();
+for (let x = 0; x < gridSize; x += cell) {
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, cell);
+  ctx.fillRect(x - 3, -3, 6, 6);
+  ctx.fillRect(x - 3, cell - 3, 6, 6);
+}
+ctx.stroke();
+```
+
+```fortran
+do row = 2, side_len
+  do col = 1, side_len
+    u = grid(col, row-1)
+    candidates = pack(graph(u)%neighbors, .not. figured_out(graph(u)%neighbors))
+    if (size(candidates) /= 1) error stop "Expected exactly 1 neighbor not figured out"
+    v = candidates(1)
+    grid(col, row) = v
+    figured_out(v) = .true.
+  end do
+end do
+```
+
+Now we have the grid. We just retrieve the center (the size is always odd).
+
+```fortran
+center = shape(grid) / 2 + 1
+print "(I0)", grid(center(1), center(2))
+```
+
+## Part 2
+
+Here's where the actual fun begins. We do the same to lay out the graph as a grid. This grid is all that matters for part 2; no more graphs. Essentially, the problem asks us to do an affine transformation (scaling, rotation, shifting, but no slanting) to the coordinates of each cell. Mathematically it looks like this:
+
+$$
+T(x, y) = (ax+by+c, dx+ey+f)
+$$
+
+We have 6 unknowns. We have 3 known transformed coordinate pairs. That's right enough.
+
+```fortran
+coord1 = findloc(grid, 1) ! This becomes 47,30
+coord2 = findloc(grid, 2) ! This becomes 29,59
+coord3 = findloc(grid, 3) ! This becomes 56,35
+```
+
+The matrix equation we want to solve is:
+
+$$
+\begin{bmatrix}
+x_1 & y_1 & 1 \\
+x_2 & y_2 & 1 \\
+x_3 & y_3 & 1
+\end{bmatrix}
+\cdot
+\begin{bmatrix}
+a & d \\
+b & e \\
+c & f
+\end{bmatrix}
+=
+\begin{bmatrix}
+47 & 30 \\
+29 & 59 \\
+56 & 35
+\end{bmatrix}
+$$
+
+All we need to do is:
+
+$$
+\begin{bmatrix}
+a & d \\
+b & e \\
+c & f
+\end{bmatrix}
+=
+\begin{bmatrix}
+x_1 & y_1 & 1 \\
+x_2 & y_2 & 1 \\
+x_3 & y_3 & 1
+\end{bmatrix}^{-1}
+\cdot
+\begin{bmatrix}
+47 & 30 \\
+29 & 59 \\
+56 & 35
+\end{bmatrix}
+$$
+
+The only complication is that Fortran has no `inv()` (I thought it's a math language?!) so we must hand-implement it.
+
+$$
+\begin{aligned}
+\begin{bmatrix}
+x_1 & y_1 & 1 \\
+x_2 & y_2 & 1 \\
+x_3 & y_3 & 1
+\end{bmatrix}^{-1}
+&=\mathrm{adj}\left(\begin{bmatrix}
+x_1 & y_1 & 1 \\
+x_2 & y_2 & 1 \\
+x_3 & y_3 & 1
+\end{bmatrix}\right)\cdot\begin{vmatrix}
+x_1 & y_1 & 1 \\
+x_2 & y_2 & 1 \\
+x_3 & y_3 & 1
+\end{vmatrix}^{-1} \\
+&=\begin{bmatrix}
+y_2 - y_3 & y_3 - y_1 & y_1 - y_2 \\
+x_3 - x_2 & x_1 - x_3 & x_2 - x_1 \\
+x_2 y_3 - x_3 y_2 & x_3 y_1 - x_1 y_3 & x_1 y_2 - x_2 y_1
+\end{bmatrix}\cdot\begin{vmatrix}
+x_1 & y_1 & 1 \\
+x_2 & y_2 & 1 \\
+x_3 & y_3 & 1
+\end{vmatrix}^{-1}
+\end{aligned}
+$$
+
+In code:
+
+```fortran
+associate (x1 => coord1(1), y1 => coord1(2), &
+            x2 => coord2(1), y2 => coord2(2), &
+            x3 => coord3(1), y3 => coord3(2))
+  adj(1, :) = [y2 - y3, y3 - y1, y1 - y2]
+  adj(2, :) = [x3 - x2, x1 - x3, x2 - x1]
+  adj(3, :) = [x2*y3 - x3*y2, x3*y1 - x1*y3, x1*y2 - x2*y1]
+end associate
+det = sum(adj(3, :))
+```
+
+Now we have the coefficients matrix `matmul(adj, target) / det`. We can simply apply it to the vector $\begin{bmatrix}x_{2026}&y_{2026}&1\end{bmatrix}$.

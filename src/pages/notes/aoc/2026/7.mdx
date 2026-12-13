@@ -1,0 +1,229 @@
+---
+tags:
+  - Mathematics
+  - Geometry
+---
+
+# Lava Flows
+
+{/* cSpell:ignore insts lwork nint */}
+
+## Part 1
+
+Part 1 is actually straightforward, just implement parsing and then recursive calculation. Part 2 is completely different so I eventually adopted part 2's code for part 1 as well, but below is my original implementation, for reference.
+
+I represent each instruction as follows:
+
+```fortran
+integer, parameter :: absolute = 1, relative = 2, between = 3
+
+type :: instruction
+  character(:), allocatable :: name
+  integer :: kind
+  integer :: xy(2) = 0  ! Coordinates for absolute, offset for relative
+  character(:), allocatable :: ref1, ref2
+end type instruction
+```
+
+Parsing is unremarkable:
+
+```fortran
+elemental function parse_inst(line) result(inst)
+  type(input_line), intent(in) :: line
+  type(instruction) :: inst
+  character(len=len(line%text)) :: words(6)
+
+  read(line%text, *) words(:3)
+  inst%name = trim(words(1))
+  select case (words(3))
+  case ("at")
+    inst%kind = absolute
+    read(line%text, *) words(:3), inst%xy
+  case ("between")
+    inst%kind = between
+    read(line%text, *) words
+    inst%ref1 = words(4)
+    inst%ref2 = words(6)
+  case default
+    inst%kind = relative
+    read(line%text, *) words(:2), inst%xy, words(4:5)
+    inst%ref1 = words(5)
+  end select
+end function parse_inst
+```
+
+In order to get the location of any particular `id`, we just read its corresponding instruction (this is where part 2 breaks down, because not every `id` has an instruction):
+
+- `absolute`: return `inst%xy`
+- `relative`: return `inst%xy + get_location(inst%ref1, insts)`
+- `between`: return `(get_location(inst%ref1, insts) + get_location(inst%ref2, insts)) / 2`
+
+```fortran
+recursive function get_location(id, insts) result(loc)
+  character(*), intent(in) :: id
+  type(instruction), intent(in) :: insts(:)
+  type(instruction) :: inst
+  integer :: loc(2), i
+
+  do i = 1, size(insts)
+    if (insts(i)%name == id) then
+      inst = insts(i)
+      exit
+    end if
+  end do
+  if (i > size(insts)) error stop id // " has no instruction"
+  select case (inst%kind)
+  case (absolute)
+    loc = inst%xy
+  case (relative)
+    loc = inst%xy + get_location(inst%ref1, insts)
+  case (between)
+    loc = (get_location(inst%ref1, insts) + get_location(inst%ref2, insts)) / 2
+  end select
+end function get_location
+```
+
+## Part 2
+
+If you just run the algorithm above you will be immediately greeted with `X has no instruction`. (I was informed that some people's input might have an instruction for X but lack one for one of its dependencies, but anyway you will not get away with part 1's algorithm.)
+
+The observation is that each instruction is essentially an equation, of one of the following forms:
+
+$$
+\begin{cases}
+x_1 = p_1 & \text{(Absolute)}\\
+x_2 = x_3 + p_2 & \text{(Relative)}\\
+x_4 = \frac{1}{2}(x_5 + x_6) & \text{(Between)}
+\end{cases}
+$$
+
+If we are asked to solved for some LHS with all RHS known, then great—just do recursive substitution. But even if not, we can still solve the equation system as long as there are enough equations. This equation is linear. Let's represent it as an actual matrix equation:
+
+$$
+\begin{cases}
+x_1 = p_1 \\
+x_2 - x_3 = p_2 \\
+2x_4 - x_5 - x_6 = 0
+\end{cases}
+\quad\Longleftrightarrow\quad
+\underbrace{\begin{bmatrix}
+1 & 0 &  0 & 0 &  0 &  0 \\
+0 & 1 & -1 & 0 &  0 &  0 \\
+0 & 0 &  0 & 2 & -1 & -1
+\end{bmatrix}}_{A}
+\underbrace{\begin{bmatrix}
+x_1 \\ x_2 \\ x_3 \\ x_4 \\ x_5 \\ x_6
+\end{bmatrix}}_{X}
+=\underbrace{\begin{bmatrix} p_1 \\ p_2 \\ 0 \end{bmatrix}}_{B}
+$$
+
+In code:
+
+```fortran
+type :: linear_system
+  real(real64), allocatable :: a(:, :), b(:, :)
+end type linear_system
+```
+
+This also tells you how to build the equation system. Each line of input corresponds to a row in $B$, where absolute and relative instructions fill in the coordinates and between instructions fill in `[0, 0]`.
+
+```fortran
+allocate(system%b(m, 2), source=0.0_real64)
+do i = 1, m
+  ! End the input for "P is at X,Y" which is 5 words
+  line = lines(i)%text // " /"
+  read(line, *) words
+  select case (words(3))
+  case ("at")
+    read(words(4:5), *) system%b(i, :)
+  case ("between")
+    ! system%b(i, :) remains [0, 0]
+  case default
+    read(words(3:4), *) system%b(i, :)
+  end select
+end do
+```
+
+$A$ is a bit more involved. We must allocate one row in $X$ for each location that appears, and correspondingly a column in $A$. We need to first do a pass over the lines to collect all available locations so we can allocate $A$. We also store the relevant variables involved in each line (as column indices of $A$) so the second pass doesn't need to re-read `lines`.
+
+| Raw instruction           | `cols(1, i)` | `cols(2, i)` | `cols(3, i)` |
+| ------------------------- | ------------ | ------------ | ------------ |
+| `x1 is at p1`             | `1`          | 0            | 0            |
+| `x2 is p2 from x3`        | `2`          | `3`          | 0            |
+| `x4 is between x5 and x6` | `4`          | `5`          | `6`          |
+
+```fortran
+cols = 0
+do i = 1, m
+  cols(1, i) = column_idx(words(1))
+  select case (words(3))
+  case ("at")
+    ! Nothing else to read
+  case ("between")
+    cols(2, i) = column_idx(words(4))
+    cols(3, i) = column_idx(words(6))
+  case default
+    cols(2, i) = column_idx(words(6))
+  end select
+end do
+```
+
+(`column_idx` just does a search within a `names` list, appending to it if no result is found. The `names` list always starts with the solve target, like `X`, so we can simply read off the first index when we get our solution vector without holding on to the name mapping.)
+
+Once we have this, we can fill in $A$. Each line corresponds to one row of $A$. For absolute, `cols(1, i)` is filled with `1` (corresponding to `x1 = b`). For relative, `cols(1, i)` and `cols(2, i)` are filled with `1` and `-1` (corresponding to `x1 - x2 = b`). For between, the three columns are filled with `2`, `-1`, and `-1` (corresponding to `2*x1 - x2 - x3 = 0`).
+
+```fortran
+allocate(system%a(m, n), source=0.0_real64)
+do i = 1, m
+  c1 = cols(1, i)
+  c2 = cols(2, i)
+  c3 = cols(3, i)
+  if (c2 == 0) then
+    system%a(i, c1) = 1
+  else if (c3 == 0) then
+    system%a(i, [c1, c2]) = [1, -1]
+  else
+    system%a(i, [c1, c2, c3]) = [2, -1, -1]
+  end if
+end do
+```
+
+All that is good, we just need to solve the $AX = B$ equation. But this is a slight ramp-up from [day 6](./6.mdx), because $A$ is no longer square, so we can no longer simply take the inverse. My input has 810 equations and 910 unknowns, so it's not even full rank, meaning we can't have a single fixed result.
+
+[Last year](../2025/10.mdx) I was in a similar situation where I had a linear programming problem and I decided life was too short and just used an existing solver. A linear equation isn't nearly as bad, so I decided to stay away from `stdlib`. I consulted ChatGPT (I hope this is benign enough?) who proposed [LAPACK](https://netlib.org/lapack/) which apparently is preinstalled on macOS and is easily accessible on other OSes too.
+
+Specifically, the function I'm using is DGELSY:
+
+> DGELSY solves overdetermined or underdetermined systems for GE matrices
+
+For each row in the $X$ matrix, it either gives a unique solution, or picks a minimum-norm solution. The hope here is that `X` has a unique solution.
+
+Obviously it takes the sizes of the matrices, `m` (number of instructions), `n` (number of unknowns), and `2` (2 dimensions for each unknown). Then it takes the two matrices `A` (of size `m×n`) and `B` (of size `m×2`). There's one complication: DGELSY does Gaussian elimination in-place, so its results are also stored in `B` (one row per unknown), which means we actually need to allocate `n×2` because we have more unknowns than instructions. Similarly we need to alias `system%a` (which is an input) because DGELSY will modify it in-place. For each matrix, we also pass the memory stride of each column (which might be longer than the actual matrix we are interested in, but here they are just equal to the mathematical sizes, `m` and `n`).
+
+The remaining parameters are required by DGELSY but we don't read them, so just prepare them according to the docs. The final code looks like this:
+
+```fortran
+integer :: m, n, mn, rank, lwork, info
+
+m = size(system%a, 1)
+n = size(system%a, 2)
+! Need aliasing because it's modified in-place
+a = system%a
+allocate(b(n, 2), source=0.0_real64)
+b(:m, :) = system%b
+
+allocate(pivot(n), source=0)
+mn = min(m, n)
+lwork = max(mn + 3*n + 1, 2*mn + 2)
+allocate(work(lwork))
+
+call dgelsy(m, n, 2, a, m, b, n, pivot, 1.0e-12_real64, rank, work, lwork, info)
+```
+
+With this, we can simply read the location as `nint(b(1, :))` (the first row of the GE-ed $B$ matrix). Because this is AoC, I'm making a ton of assumptions about the input without checking them explicitly:
+
+- `0 < m <= n` (instructions exist, and the matrix is not full rank)
+- No contradictions in system
+- `target` can be uniquely determined (you would need an extra "diagnostic column" in `b` to verify this)
+- `target` is an integer
+- DGELSY didn't throw any errors (you can check `info == 0`)

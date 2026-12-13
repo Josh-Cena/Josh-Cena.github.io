@@ -68,6 +68,7 @@ dedupe
 defaultdict
 denti
 deque
+DGELSY
 dialytika
 Diffie
 dirents
@@ -100,6 +101,7 @@ failwith
 fgetc
 fianchetto
 figsize
+findloc
 flattenable
 fliplr
 flipud
@@ -155,6 +157,7 @@ kitchensink
 kwargs
 languagetool
 lanternfish
+LAPACK
 lapply
 LARP
 letterlike
@@ -168,8 +171,10 @@ mathbb
 mathbf
 mathcal
 mathit
+mathrm
 mathtt
 mathy
+matmul
 matplotlib
 maxloc
 mdast
@@ -179,6 +184,7 @@ metaprogramming
 metastring
 microlp
 minloc
+minval
 mmdc
 mult
 multivariable
@@ -313,6 +319,7 @@ triaging
 tseslint
 uext
 uncurry
+underdetermined
 underlyingly
 Unif
 unironically
@@ -326,6 +333,7 @@ vapply
 vcount
 venv
 verdana
+vmatrix
 volturi
 vsrocq
 Weinreich
