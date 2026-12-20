@@ -146,6 +146,7 @@ intervocalicly
 isize
 iteri
 itertools
+javac
 joltage
 joltages
 joshcena

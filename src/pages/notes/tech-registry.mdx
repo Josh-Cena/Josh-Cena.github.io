@@ -55,6 +55,9 @@ Thanks to Apple, my C/C++ setup is very complex.
 - [**GHC**](https://www.haskell.org/ghc/)/[**Stack**](https://docs.haskellstack.org/en/stable/)/[**HLS**](https://haskell-language-server.readthedocs.io/en/latest/)/... `~/.ghcup/bin/*`
   - Installation: `ghcup install <tool> <version>`, `ghcup set <tool> <version>`
   - List installed tooling versions: `ghcup list`
+  - Set `system-ghc: true` and `install-ghc: false` in `~/.stack/config.yaml` to use GHCup's compiler
+  - Set `snapshot: ghc-<version>` in `~/.stack/global-project/stack.yaml` to match the [latest GHC supported by HLS](https://haskell-language-server.readthedocs.io/en/latest/support/ghc-version-support.html)
+  - Set `"haskell.manageHLS": "PATH"` in VS Code
   - _Note_: Prefer `stack` over `cabal`.
 - Haskell executables: `~/.stack/bin/*`
   - Installation/Update: `stack install <package>`
@@ -63,6 +66,11 @@ Thanks to Apple, my C/C++ setup is very complex.
   - [**Happy**](http://www.haskell.org/happy/) `happy`
   - [**HLint**](https://github.com/ndmitchell/hlint) `hlint`
   - [**Ormolu**](https://github.com/tweag/ormolu) `ormolu`
+
+[![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/) `/usr/bin/java`, `/usr/bin/javac`
+
+- Managed with Homebrew `openjdk`. Follow symlink instructions in `brew info openjdk`
+- LanguageTool pulls in `openjdk@17` as a dependency but that's unrelated
 
 ![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E) [![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
@@ -219,7 +227,6 @@ Thanks to Apple, my C/C++ setup is very complex.
 
 - `bench`
 - `cloc`
-- `codex`
 - `coreutils` (GNU versions of commands, prefixed with `g`; e.g., `gls`, `gcp`)
 - `cowsay`
 - `curl`
