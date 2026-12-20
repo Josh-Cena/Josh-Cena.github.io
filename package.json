@@ -2,7 +2,7 @@
   "name": "personal-page",
   "version": "0.0.0",
   "author": "Joshua Chen <sidachen2003@gmail.com>",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
   "scripts": {

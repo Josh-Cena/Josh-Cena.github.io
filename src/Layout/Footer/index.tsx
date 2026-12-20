@@ -23,7 +23,11 @@ export default function Footer(): ReactNode {
   return (
     <footer lang="en-US" className={styles.footer}>
       <div>
-        Copyright © {new Date().getFullYear()} Sida Chen. Licensed under MIT.
+        Copyright © {new Date().getFullYear()} Sida Chen. Licensed under{" "}
+        <Link href="https://github.com/Josh-Cena/Josh-Cena.github.io/blob/master/LICENSE">
+          MITNC-1.0
+        </Link>
+        .
       </div>
       <div className={styles.logos}>
         {links.map(({ Logo, path }) => (

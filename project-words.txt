@@ -186,6 +186,7 @@ metastring
 microlp
 minloc
 minval
+MITNC
 mmdc
 mult
 multivariable
@@ -232,6 +233,7 @@ popleft
 posix
 postalveolar
 Pqueue
+pretraining
 println
 prismjs
 probs
