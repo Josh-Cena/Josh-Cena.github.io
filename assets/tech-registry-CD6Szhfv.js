@@ -44,6 +44,9 @@ import{t as e}from"./jsx-runtime-BnxRlLMJ.js";import{n as t}from"./lib-BHnTV9cU.
 `,(0,n.jsxs)(r.ul,{children:[`
 `,(0,n.jsxs)(r.li,{children:[`Installation: `,(0,n.jsx)(r.code,{children:`ghcup install <tool> <version>`}),`, `,(0,n.jsx)(r.code,{children:`ghcup set <tool> <version>`})]}),`
 `,(0,n.jsxs)(r.li,{children:[`List installed tooling versions: `,(0,n.jsx)(r.code,{children:`ghcup list`})]}),`
+`,(0,n.jsxs)(r.li,{children:[`Set `,(0,n.jsx)(r.code,{children:`system-ghc: true`}),` and `,(0,n.jsx)(r.code,{children:`install-ghc: false`}),` in `,(0,n.jsx)(r.code,{children:`~/.stack/config.yaml`}),` to use GHCup's compiler`]}),`
+`,(0,n.jsxs)(r.li,{children:[`Set `,(0,n.jsx)(r.code,{children:`snapshot: ghc-<version>`}),` in `,(0,n.jsx)(r.code,{children:`~/.stack/global-project/stack.yaml`}),` to match the `,(0,n.jsx)(r.a,{href:`https://haskell-language-server.readthedocs.io/en/latest/support/ghc-version-support.html`,children:`latest GHC supported by HLS`})]}),`
+`,(0,n.jsxs)(r.li,{children:[`Set `,(0,n.jsx)(r.code,{children:`"haskell.manageHLS": "PATH"`}),` in VS Code`]}),`
 `,(0,n.jsxs)(r.li,{children:[(0,n.jsx)(r.em,{children:`Note`}),`: Prefer `,(0,n.jsx)(r.code,{children:`stack`}),` over `,(0,n.jsx)(r.code,{children:`cabal`}),`.`]}),`
 `]}),`
 `]}),`
@@ -57,6 +60,11 @@ import{t as e}from"./jsx-runtime-BnxRlLMJ.js";import{n as t}from"./lib-BHnTV9cU.
 `,(0,n.jsxs)(r.li,{children:[(0,n.jsx)(r.a,{href:`https://github.com/tweag/ormolu`,children:(0,n.jsx)(r.strong,{children:`Ormolu`})}),` `,(0,n.jsx)(r.code,{children:`ormolu`})]}),`
 `]}),`
 `]}),`
+`]}),`
+`,(0,n.jsxs)(r.p,{children:[(0,n.jsx)(r.a,{href:`https://openjdk.org/`,children:(0,n.jsx)(r.img,{src:`https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white`,alt:`Java`})}),` `,(0,n.jsx)(r.code,{children:`/usr/bin/java`}),`, `,(0,n.jsx)(r.code,{children:`/usr/bin/javac`})]}),`
+`,(0,n.jsxs)(r.ul,{children:[`
+`,(0,n.jsxs)(r.li,{children:[`Managed with Homebrew `,(0,n.jsx)(r.code,{children:`openjdk`}),`. Follow symlink instructions in `,(0,n.jsx)(r.code,{children:`brew info openjdk`})]}),`
+`,(0,n.jsxs)(r.li,{children:[`LanguageTool pulls in `,(0,n.jsx)(r.code,{children:`openjdk@17`}),` as a dependency but that's unrelated`]}),`
 `]}),`
 `,(0,n.jsxs)(r.p,{children:[(0,n.jsx)(r.img,{src:`https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E`,alt:`JavaScript`}),` `,(0,n.jsx)(r.a,{href:`https://www.typescriptlang.org/`,children:(0,n.jsx)(r.img,{src:`https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white`,alt:`TypeScript`})})]}),`
 `,(0,n.jsxs)(r.ul,{children:[`
@@ -287,7 +295,6 @@ fi
 `,(0,n.jsxs)(r.ul,{children:[`
 `,(0,n.jsx)(r.li,{children:(0,n.jsx)(r.code,{children:`bench`})}),`
 `,(0,n.jsx)(r.li,{children:(0,n.jsx)(r.code,{children:`cloc`})}),`
-`,(0,n.jsx)(r.li,{children:(0,n.jsx)(r.code,{children:`codex`})}),`
 `,(0,n.jsxs)(r.li,{children:[(0,n.jsx)(r.code,{children:`coreutils`}),` (GNU versions of commands, prefixed with `,(0,n.jsx)(r.code,{children:`g`}),`; e.g., `,(0,n.jsx)(r.code,{children:`gls`}),`, `,(0,n.jsx)(r.code,{children:`gcp`}),`)`]}),`
 `,(0,n.jsx)(r.li,{children:(0,n.jsx)(r.code,{children:`cowsay`})}),`
 `,(0,n.jsx)(r.li,{children:(0,n.jsx)(r.code,{children:`curl`})}),`
